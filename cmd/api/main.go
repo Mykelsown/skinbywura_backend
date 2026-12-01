@@ -7,12 +7,14 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/Mykelsown/skinbywura_backend.git/config"
 	"github.com/Mykelsown/skinbywura_backend.git/db"
 	"github.com/Mykelsown/skinbywura_backend.git/internal/mailer"
 	"github.com/Mykelsown/skinbywura_backend.git/internal/migrate"
+	"github.com/Mykelsown/skinbywura_backend.git/internal/paystack"
 	"github.com/Mykelsown/skinbywura_backend.git/internal/server"
 	"github.com/Mykelsown/skinbywura_backend.git/internal/service"
 	"github.com/Mykelsown/skinbywura_backend.git/internal/store"
@@ -53,13 +55,22 @@ func run() error {
 		}
 	}
 
-	svc := service.New(dbStore, service.Options{
+	opts := service.Options{
 		Mailer:      mailer.New(cfg.ResendAPIKey, cfg.MailFrom),
 		FrontendURL: cfg.FrontendURL,
 		StoreEmail:  cfg.StoreEmail,
 		StoreName:   cfg.StoreName,
 		PaymentNote: cfg.PaymentNote,
-	})
+	}
+	if cfg.PaystackSecret != "" {
+		opts.Payments = paystack.New(cfg.PaystackSecret, cfg.PaystackURL)
+		if strings.HasPrefix(cfg.PaystackSecret, "sk_test_") {
+			slog.Warn("online payment is in Paystack TEST mode: no real money moves")
+		} else {
+			slog.Info("online payment enabled (Paystack live)")
+		}
+	}
+	svc := service.New(dbStore, opts)
 	go svc.CleanupLoop(ctx)
 
 	return server.New(cfg, svc).Run(ctx)

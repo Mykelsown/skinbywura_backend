@@ -55,6 +55,9 @@ func (s *Service) notifyOrder(user types.User, o types.Order) {
 	if s.opts.PaymentNote != "" {
 		customer += "\nPayment: " + s.opts.PaymentNote + "\n"
 	}
+	if s.PaymentsEnabled() {
+		customer += "\nYou can also pay by card from your account: " + s.payLink() + "\n"
+	}
 	s.sendAsync(mailer.Message{To: user.Email, Subject: fmt.Sprintf("%s order #%d received", s.opts.StoreName, o.ID), Text: customer})
 
 	if s.opts.StoreEmail != "" {

@@ -92,7 +92,7 @@ func (s *Store) CreateOrder(ctx context.Context, userID int64, ship types.Checko
 // ListOrdersByUser returns all orders for a user, newest first.
 func (s *Store) ListOrdersByUser(ctx context.Context, userID int64) ([]types.Order, error) {
 	rows, err := s.Pool.Query(ctx, `
-		SELECT id, status, total, created_at, ship_name, ship_phone, ship_address, ship_city, ship_state, notes
+		SELECT id, status, total, created_at, ship_name, ship_phone, ship_address, ship_city, ship_state, notes, payment_status, paid_at
 		FROM orders
 		WHERE user_id = $1
 		ORDER BY created_at DESC, id DESC
@@ -105,7 +105,7 @@ func (s *Store) ListOrdersByUser(ctx context.Context, userID int64) ([]types.Ord
 	orders := make([]types.Order, 0)
 	for rows.Next() {
 		var order types.Order
-		if err := rows.Scan(&order.ID, &order.Status, &order.Total, &order.CreatedAt, &order.ShipName, &order.ShipPhone, &order.ShipAddress, &order.ShipCity, &order.ShipState, &order.Notes); err != nil {
+		if err := rows.Scan(&order.ID, &order.Status, &order.Total, &order.CreatedAt, &order.ShipName, &order.ShipPhone, &order.ShipAddress, &order.ShipCity, &order.ShipState, &order.Notes, &order.PaymentStatus, &order.PaidAt); err != nil {
 			return nil, err
 		}
 
@@ -127,10 +127,10 @@ func (s *Store) ListOrdersByUser(ctx context.Context, userID int64) ([]types.Ord
 func (s *Store) getOrderByID(ctx context.Context, orderID int64) (types.Order, error) {
 	var order types.Order
 	if err := s.Pool.QueryRow(ctx, `
-		SELECT id, status, total, created_at, ship_name, ship_phone, ship_address, ship_city, ship_state, notes
+		SELECT id, status, total, created_at, ship_name, ship_phone, ship_address, ship_city, ship_state, notes, payment_status, paid_at
 		FROM orders
 		WHERE id = $1
-	`, orderID).Scan(&order.ID, &order.Status, &order.Total, &order.CreatedAt, &order.ShipName, &order.ShipPhone, &order.ShipAddress, &order.ShipCity, &order.ShipState, &order.Notes); err != nil {
+	`, orderID).Scan(&order.ID, &order.Status, &order.Total, &order.CreatedAt, &order.ShipName, &order.ShipPhone, &order.ShipAddress, &order.ShipCity, &order.ShipState, &order.Notes, &order.PaymentStatus, &order.PaidAt); err != nil {
 		return types.Order{}, err
 	}
 

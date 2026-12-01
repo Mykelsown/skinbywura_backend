@@ -15,7 +15,7 @@ var ErrOrderNotFound = errors.New("order not found")
 // adminOrderSelect is the shared SELECT list for an order row joined to its customer.
 const adminOrderSelect = `
 	SELECT o.id, o.status, o.total, o.created_at, o.ship_name, o.ship_phone, o.ship_address,
-	       o.ship_city, o.ship_state, o.notes, u.name, u.email
+	       o.ship_city, o.ship_state, o.notes, o.payment_status, o.paid_at, u.name, u.email
 	FROM orders o
 	JOIN users u ON u.id = o.user_id
 `
@@ -23,7 +23,7 @@ const adminOrderSelect = `
 func scanAdminOrder(row pgx.Row) (types.AdminOrder, error) {
 	var o types.AdminOrder
 	err := row.Scan(&o.ID, &o.Status, &o.Total, &o.CreatedAt, &o.ShipName, &o.ShipPhone, &o.ShipAddress,
-		&o.ShipCity, &o.ShipState, &o.Notes, &o.CustomerName, &o.CustomerEmail)
+		&o.ShipCity, &o.ShipState, &o.Notes, &o.PaymentStatus, &o.PaidAt, &o.CustomerName, &o.CustomerEmail)
 	return o, err
 }
 

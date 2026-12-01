@@ -10,12 +10,19 @@ Go + PostgreSQL backend for the Skin By Wura storefront.
 | Accounts | `POST /api/auth/signup`, `login`, `logout`, `forgot-password`, `reset-password`, `change-password`; `GET` and `PATCH /api/auth/me` |
 | Cart and wishlist | `GET` and `PUT /api/cart`, `GET` and `PUT /api/wishlist` |
 | Orders | `POST /api/orders` (needs delivery details), `GET /api/orders` |
+| Card payment (optional) | `GET /api/config`, `POST /api/orders/{id}/pay`, `GET /api/payments/verify`, `POST /api/payments/paystack/webhook` |
 | Owner dashboard | `GET /api/admin/orders`, `PATCH /api/admin/orders/{id}`, `GET /api/admin/messages` |
 | Contact | `POST /api/contact` |
 | Health | `GET /api/health` |
 
-Orders are created as `pending`. There is no online payment: the confirmation email carries the
-`PAYMENT_NOTE` text (for example bank transfer details) and the owner confirms payment by hand.
+Orders are created as `pending`. The confirmation email carries the `PAYMENT_NOTE` text (for example
+bank transfer details) and the owner confirms manual payments by hand.
+
+With `PAYSTACK_SECRET_KEY` set, customers can also pay by card. Each "Pay now" creates a Paystack
+transaction with its own reference (`payment_attempts`). An order is marked paid only after the server
+asks Paystack to verify the reference and the amount and currency match exactly. That happens on the
+browser callback and on the signed webhook, whichever comes first, and the customer and owner are
+emailed once. A paid order that was `pending` becomes `confirmed`.
 
 ## Run locally
 

@@ -40,3 +40,6 @@ services:
       # Shown in order emails, e.g. bank transfer details or "Pay on delivery".
       - key: PAYMENT_NOTE
         sync: false
+      # Optional: Paystack secret key (sk_test_... then sk_live_...). Leave empty to keep card payment off.
+      - key: PAYSTACK_SECRET_KEY
+        sync: false

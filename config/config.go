@@ -27,6 +27,8 @@ type EnvData struct {
 	StoreName      string        // StoreName is used in email copy.
 	PaymentNote    string        // PaymentNote is the payment instructions text added to order emails.
 	RequestTimeout time.Duration // RequestTimeout caps how long a single request may run.
+	PaystackSecret string        // PaystackSecret switches on online card payment when set (sk_test_... or sk_live_...).
+	PaystackURL    string        // PaystackURL overrides the Paystack API address (tests only).
 }
 
 // IsProduction reports whether the app is running in production mode.
@@ -51,6 +53,8 @@ func Load() EnvData {
 		StoreName:      getenv("STORE_NAME", "Skin By Wura"),
 		PaymentNote:    os.Getenv("PAYMENT_NOTE"),
 		RequestTimeout: 30 * time.Second,
+		PaystackSecret: os.Getenv("PAYSTACK_SECRET_KEY"),
+		PaystackURL:    os.Getenv("PAYSTACK_BASE_URL"),
 	}
 }
 
@@ -67,7 +71,13 @@ func (c EnvData) Validate() error {
 	if c.CookieSameSite == "none" && !c.CookieSecure {
 		return errors.New("COOKIE_SAMESITE=none requires COOKIE_SECURE=true")
 	}
+	if c.PaystackSecret != "" && !strings.HasPrefix(c.PaystackSecret, "sk_test_") && !strings.HasPrefix(c.PaystackSecret, "sk_live_") {
+		return errors.New("PAYSTACK_SECRET_KEY must be a secret key (sk_test_... or sk_live_...), not a public key")
+	}
 	if c.IsProduction() {
+		if c.PaystackURL != "" {
+			return errors.New("PAYSTACK_BASE_URL is for tests only; remove it in production")
+		}
 		if !c.CookieSecure {
 			return errors.New("COOKIE_SECURE must be true in production")
 		}

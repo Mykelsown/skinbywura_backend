@@ -33,3 +33,25 @@ func TestSplitListTrimsSlashesAndBlanks(t *testing.T) {
 		t.Fatalf("unexpected result: %#v", got)
 	}
 }
+
+func TestValidatePaystackKey(t *testing.T) {
+	base := EnvData{Env: "development", DB: "postgres://x", CookieSameSite: "lax"}
+	for _, ok := range []string{"", "sk_test_abc", "sk_live_abc"} {
+		c := base
+		c.PaystackSecret = ok
+		if err := c.Validate(); err != nil {
+			t.Errorf("%q rejected: %v", ok, err)
+		}
+	}
+	c := base
+	c.PaystackSecret = "pk_live_abc"
+	if c.Validate() == nil {
+		t.Fatal("a public key must be rejected")
+	}
+
+	prod := EnvData{Env: "production", DB: "postgres://x", CookieSecure: true, CookieSameSite: "lax",
+		AllowedOrigins: []string{"https://shop.example.com"}, PaystackSecret: "sk_live_abc", PaystackURL: "http://localhost:9999"}
+	if prod.Validate() == nil {
+		t.Fatal("PAYSTACK_BASE_URL must be rejected in production")
+	}
+}

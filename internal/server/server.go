@@ -31,6 +31,7 @@ func New(cfg config.EnvData, svc *service.Service) *Server {
 		order:    handler.NewOrderHandler(svc),
 		contact:  handler.NewContactHandler(svc),
 		admin:    handler.NewAdminHandler(svc),
+		payment:  handler.NewPaymentHandler(svc, cfg.PaystackSecret),
 	}
 
 	// Order matters: logging wraps everything so panics and CORS rejections are recorded.

@@ -19,6 +19,7 @@ type handlers struct {
 	order    *handler.OrderHandler
 	contact  *handler.ContactHandler
 	admin    *handler.AdminHandler
+	payment  *handler.PaymentHandler
 }
 
 // loadRoute registers all API endpoints and returns the mux that serves them.
@@ -40,6 +41,8 @@ func loadRoute(svc *service.Service, h handlers) http.Handler {
 		handler.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
+	mux.HandleFunc("GET /api/config", h.payment.Config)
+
 	mux.HandleFunc("GET /api/products", h.product.ListProducts)
 	mux.HandleFunc("GET /api/products/{id}", h.product.GetProductByID)
 
@@ -60,6 +63,11 @@ func loadRoute(svc *service.Service, h handlers) http.Handler {
 	mux.Handle("PUT /api/wishlist", authed(h.wishlist.ReplaceWishlist))
 	mux.Handle("POST /api/orders", authed(h.order.Checkout))
 	mux.Handle("GET /api/orders", authed(h.order.ListOrders))
+
+	// Online card payment (Paystack). The webhook is authenticated by its signature, not a cookie.
+	mux.Handle("POST /api/orders/{id}/pay", limited(authed(h.payment.Start).ServeHTTP))
+	mux.Handle("GET /api/payments/verify", authed(h.payment.Verify))
+	mux.HandleFunc("POST /api/payments/paystack/webhook", h.payment.Webhook)
 
 	// Owner dashboard.
 	mux.Handle("GET /api/admin/orders", admin(h.admin.ListOrders))

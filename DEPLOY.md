@@ -52,6 +52,23 @@ Rules: prices are whole naira, `image_url` is a path such as `/images/serum.jpg`
 4. Deploy. Visit the Vercel address.
 5. If `ALLOWED_ORIGINS` on Render was not the final address, update it and let Render redeploy.
 
+## 4b. Card payment with Paystack (optional, 15 minutes)
+
+Skip this to keep payment by transfer or on delivery only. You can add it any time later.
+
+1. Create an account at paystack.com. Settings > API Keys & Webhooks shows a **test** secret key (`sk_test_...`).
+2. On Render, set `PAYSTACK_SECRET_KEY` to that test key. Render redeploys. The log says "Paystack TEST mode".
+3. In the same Paystack page, set **Test Webhook URL** to `https://<your-service>.onrender.com/api/payments/paystack/webhook`.
+   No callback URL is needed: the API sends its own (`FRONTEND_URL/payment/callback`).
+4. Place an order on the site, press "Pay now by card" and pay with a Paystack test card from their docs
+   (paystack.com/docs/payments/test-payments). You land on "Payment received", the profile says "Paid by card",
+   the dashboard shows "Paid online", and both emails arrive. Check the transaction also shows in Paystack (test mode).
+5. Going live: once Paystack has approved the business, set the **Live Webhook URL** to the same address,
+   replace `PAYSTACK_SECRET_KEY` with the `sk_live_...` key, and make one small real purchase to confirm.
+   Refunds are made from the Paystack dashboard.
+
+Never put the secret key in the frontend or in Vercel. Only Render needs it.
+
 ## 5. Final checks (do all of them)
 
 1. Sign up with a real email. You should land on your profile.
@@ -78,7 +95,8 @@ Add the domain in Vercel, set its DNS as instructed, then update `ALLOWED_ORIGIN
 
 ## 8. Known limits (tell the client)
 
-- No online card payment. Customers pay by transfer or on delivery as described in `PAYMENT_NOTE`, and the owner confirms by hand. The natural next build is Paystack.
+- Card payment needs the Paystack setup in step 4b. Without it, customers pay by transfer or on delivery as described in `PAYMENT_NOTE`, and the owner confirms by hand.
+- Delivery fees are not added to the order total. State them in `PAYMENT_NOTE` (and collect them separately), or ask for a delivery-fee feature.
 - The dashboard covers orders and messages. Products are still managed by CSV import.
 - Stock levels are not tracked.
 - Rate limiting is per server instance, which is fine for one Render instance.
