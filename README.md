@@ -10,6 +10,7 @@ Go + PostgreSQL backend for the Skin By Wura storefront.
 | Accounts | `POST /api/auth/signup`, `login`, `logout`, `forgot-password`, `reset-password`, `change-password`; `GET` and `PATCH /api/auth/me` |
 | Cart and wishlist | `GET` and `PUT /api/cart`, `GET` and `PUT /api/wishlist` |
 | Orders | `POST /api/orders` (needs delivery details), `GET /api/orders` |
+| Owner dashboard | `GET /api/admin/orders`, `PATCH /api/admin/orders/{id}`, `GET /api/admin/messages` |
 | Contact | `POST /api/contact` |
 | Health | `GET /api/health` |
 
@@ -38,13 +39,18 @@ Products are matched by name: existing rows update, new rows are created. Use `-
 
 Reviews and ratings: leave `rating` and `review_count` at 0 for products without real reviews.
 
-## Order status
+## Owner dashboard
 
-Update status in the database (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`):
+`/admin` on the storefront lists every order with delivery details, lets the owner change status
+(`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`; the customer is emailed on each change except
+back to pending) and shows contact messages. Access is per account:
 
 ```
-UPDATE orders SET status = 'confirmed' WHERE id = 42;
+go run ./cmd/makeadmin -email owner@example.com      # locally
+/app/makeadmin -email owner@example.com              # inside the container
 ```
+
+API: `GET /api/admin/orders?status=`, `PATCH /api/admin/orders/{id}`, `GET /api/admin/messages` (admin accounts only).
 
 ## Deploy
 

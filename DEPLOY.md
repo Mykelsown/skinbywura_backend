@@ -60,14 +60,16 @@ Rules: prices are whole naira, `image_url` is a path such as `/images/serum.jpg`
 4. Use "Forgot password". The email arrives, the link opens the reset page, the new password works.
 5. Send a message from the Contact page. It arrives at `STORE_EMAIL`.
 6. Refresh a deep link such as `/products/1`. It must load, not 404.
+7. Give the owner dashboard access (step 6 below), sign in as the owner and open `/admin`. Mark the test order Confirmed: the customer gets an email.
 
 ## 6. Day-to-day running
 
-- New orders arrive by email. Mark progress in the database (Render > Postgres > Connect):
-  `UPDATE orders SET status = 'shipped' WHERE id = 42;`
-  Allowed: pending, confirmed, shipped, delivered, cancelled.
-- See all orders: `SELECT id, status, total, ship_name, ship_phone, created_at FROM orders ORDER BY id DESC;`
-- Contact messages are also saved: `SELECT * FROM contact_messages ORDER BY id DESC;`
+- One-time setup: the owner signs up on the site, then in Render > skinbywura-api > Shell run
+  `/app/makeadmin -email owner@example.com`. Signing in as that account shows a "Shop dashboard" button on the profile page (or open `/admin`).
+  Use `-revoke` to remove access. Only accounts given access this way can open the dashboard.
+- New orders arrive by email and appear in the dashboard. Change an order's status there: the customer is emailed when it becomes Confirmed, Shipped, Delivered or Cancelled.
+- Contact messages are listed in the dashboard's Messages tab, with a Reply button.
+- SQL still works if ever needed: `UPDATE orders SET status = 'shipped' WHERE id = 42;` (this does not email the customer).
 - Render keeps database backups on paid plans. Confirm the plan you chose includes them.
 
 ## 7. Custom domain (optional)
@@ -77,6 +79,6 @@ Add the domain in Vercel, set its DNS as instructed, then update `ALLOWED_ORIGIN
 ## 8. Known limits (tell the client)
 
 - No online card payment. Customers pay by transfer or on delivery as described in `PAYMENT_NOTE`, and the owner confirms by hand. The natural next build is Paystack.
-- No admin dashboard. Orders and messages are handled by email plus the SQL above, and products by CSV import.
+- The dashboard covers orders and messages. Products are still managed by CSV import.
 - Stock levels are not tracked.
 - Rate limiting is per server instance, which is fine for one Render instance.

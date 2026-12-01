@@ -30,6 +30,7 @@ func New(cfg config.EnvData, svc *service.Service) *Server {
 		wishlist: handler.NewWishlistHandler(svc),
 		order:    handler.NewOrderHandler(svc),
 		contact:  handler.NewContactHandler(svc),
+		admin:    handler.NewAdminHandler(svc),
 	}
 
 	// Order matters: logging wraps everything so panics and CORS rejections are recorded.

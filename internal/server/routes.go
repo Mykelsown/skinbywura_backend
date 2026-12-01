@@ -18,6 +18,7 @@ type handlers struct {
 	wishlist *handler.WishlistHandler
 	order    *handler.OrderHandler
 	contact  *handler.ContactHandler
+	admin    *handler.AdminHandler
 }
 
 // loadRoute registers all API endpoints and returns the mux that serves them.
@@ -26,6 +27,9 @@ func loadRoute(svc *service.Service, h handlers) http.Handler {
 
 	authed := func(fn http.HandlerFunc) http.Handler {
 		return middleware.RequireAuth(svc)(fn)
+	}
+	admin := func(fn http.HandlerFunc) http.Handler {
+		return middleware.RequireAdmin(svc)(fn)
 	}
 
 	// Credential and spam-prone endpoints get a per-IP quota.
@@ -56,6 +60,11 @@ func loadRoute(svc *service.Service, h handlers) http.Handler {
 	mux.Handle("PUT /api/wishlist", authed(h.wishlist.ReplaceWishlist))
 	mux.Handle("POST /api/orders", authed(h.order.Checkout))
 	mux.Handle("GET /api/orders", authed(h.order.ListOrders))
+
+	// Owner dashboard.
+	mux.Handle("GET /api/admin/orders", admin(h.admin.ListOrders))
+	mux.Handle("PATCH /api/admin/orders/{id}", admin(h.admin.UpdateOrder))
+	mux.Handle("GET /api/admin/messages", admin(h.admin.ListMessages))
 
 	return mux
 }

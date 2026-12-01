@@ -11,6 +11,7 @@ type User struct {
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
+	IsAdmin      bool      `json:"is_admin,omitempty"` // IsAdmin opens the owner dashboard.
 }
 
 // SignupRequest contains the payload used for creating a new account.

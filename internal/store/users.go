@@ -13,7 +13,7 @@ func (s *Store) CreateUser(ctx context.Context, name, email, passwordHash string
 	query := `
 		INSERT INTO users (name, email, password_hash)
 		VALUES ($1, $2, $3)
-		RETURNING id, name, email, password_hash, created_at
+		RETURNING id, name, email, password_hash, created_at, is_admin
 	`
 
 	var user types.User
@@ -23,6 +23,7 @@ func (s *Store) CreateUser(ctx context.Context, name, email, passwordHash string
 		&user.Email,
 		&user.PasswordHash,
 		&user.CreatedAt,
+		&user.IsAdmin,
 	)
 	if err != nil {
 		return types.User{}, err
@@ -34,7 +35,7 @@ func (s *Store) CreateUser(ctx context.Context, name, email, passwordHash string
 // GetUserByEmail returns the matching user record, including the password hash.
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (types.User, error) {
 	query := `
-		SELECT id, name, email, password_hash, created_at
+		SELECT id, name, email, password_hash, created_at, is_admin
 		FROM users
 		WHERE email = $1
 	`
@@ -46,6 +47,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (types.User, e
 		&user.Email,
 		&user.PasswordHash,
 		&user.CreatedAt,
+		&user.IsAdmin,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -60,7 +62,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (types.User, e
 // GetUserByID returns a user record by its identifier.
 func (s *Store) GetUserByID(ctx context.Context, id int64) (types.User, error) {
 	query := `
-		SELECT id, name, email, password_hash, created_at
+		SELECT id, name, email, password_hash, created_at, is_admin
 		FROM users
 		WHERE id = $1
 	`
@@ -72,6 +74,7 @@ func (s *Store) GetUserByID(ctx context.Context, id int64) (types.User, error) {
 		&user.Email,
 		&user.PasswordHash,
 		&user.CreatedAt,
+		&user.IsAdmin,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
