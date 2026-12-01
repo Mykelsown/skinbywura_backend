@@ -21,7 +21,7 @@ Orders are created as `pending`. There is no online payment: the confirmation em
 1. Install Go 1.26+ and PostgreSQL. Create a database and user.
 2. `cp .env.example .env` and set `DATABASE_URL`.
 3. `make run`. Migrations apply automatically on start.
-4. Optional demo catalogue: `make seed`.
+4. Optional placeholder catalogue for local testing only: `make seed`.
 
 With no `RESEND_API_KEY`, emails (including password reset links) are printed to the log.
 

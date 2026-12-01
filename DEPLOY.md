@@ -37,10 +37,9 @@ Note: the `starter` plan keeps the API awake. The free plan sleeps and the first
 
 ## 3. Add products
 
-Option A, demo products: in the Render Postgres page copy the External Database URL, then
-`psql "<that url>" -f db/seed.sql`.
+Do not load `db/seed.sql` here: it holds placeholder products for local testing only.
 
-Option B, real products (recommended): copy `catalog.example.csv` to `catalog.csv`, fill it in, then from a computer with Go installed:
+Real products: copy `catalog.example.csv` to `catalog.csv`, fill it in, then from a computer with Go installed:
 `DATABASE_URL="<external url>" go run ./cmd/importproducts -file catalog.csv`.
 
 Rules: prices are whole naira, `image_url` is a path such as `/images/serum.jpg` (put the image file in the storefront repo under `public/images/`), leave `rating` and `review_count` at 0 until you have real reviews.

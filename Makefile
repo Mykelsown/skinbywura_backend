@@ -12,7 +12,7 @@ vet:
 build:
 	go build -o bin/api ./cmd/api
 
-# Loads the 8 demo products. Use only on a fresh local database.
+# Loads 8 placeholder products. Local testing only, never the live database.
 seed:
 	psql "$$DATABASE_URL" -f db/seed.sql
 
