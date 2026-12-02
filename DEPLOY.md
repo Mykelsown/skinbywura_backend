@@ -84,6 +84,9 @@ Never put the secret key in the frontend or in Vercel. Only Render needs it.
 - One-time setup: the owner signs up on the site, then in Render > skinbywura-api > Shell run
   `/app/makeadmin -email owner@example.com`. Signing in as that account shows a "Shop dashboard" button on the profile page (or open `/admin`).
   Use `-revoke` to remove access. Only accounts given access this way can open the dashboard.
+  No Shell tab (Render's free instance type has none)? Run the same tool from your computer against the live
+  database instead. Copy the External Database URL from the Render Postgres page, then in this repo:
+  `DATABASE_URL="<external url>" go run ./cmd/makeadmin -email owner@example.com`
 - New orders arrive by email and appear in the dashboard. Change an order's status there: the customer is emailed when it becomes Confirmed, Shipped, Delivered or Cancelled.
 - Contact messages are listed in the dashboard's Messages tab, with a Reply button.
 - SQL still works if ever needed: `UPDATE orders SET status = 'shipped' WHERE id = 42;` (this does not email the customer).

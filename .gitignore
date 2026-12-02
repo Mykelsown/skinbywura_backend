@@ -4,3 +4,7 @@ go_migrate.md
 /importproducts
 catalog.csv
 .DS_Store
+
+# Database backups copied off the server hold customer data.
+backups-copy/
+*.sql.gz

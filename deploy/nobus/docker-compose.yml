@@ -1,0 +1,121 @@
+# Runs the whole shop on one server (for example a Nobus FCS virtual machine):
+#   web    Caddy: HTTPS certificates, the React site, and /api forwarded to the API
+#   api    the Go API (built from this repo's Dockerfile)
+#   db     PostgreSQL, reachable only inside this stack
+#   backup a nightly pg_dump, kept for BACKUP_KEEP_DAYS days
+#
+# Expects both repos side by side:  <folder>/skinbywura_backend  and  <folder>/skinbywura_frontend
+# Usage: cp .env.example .env, fill it in, then:  docker compose up -d --build
+# Full steps: DEPLOY-NOBUS.md in the backend repo.
+
+name: skinbywura
+
+services:
+  web:
+    build:
+      context: ../../../skinbywura_frontend
+      dockerfile: ../skinbywura_backend/deploy/nobus/web.Dockerfile
+      additional_contexts:
+        deploy: .
+      args:
+        VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
+        VITE_CONTACT_PHONE: ${VITE_CONTACT_PHONE:-}
+        VITE_WHATSAPP_NUMBER: ${VITE_WHATSAPP_NUMBER:-}
+        VITE_STORE_LOCATION: ${VITE_STORE_LOCATION:-}
+        VITE_INSTAGRAM_URL: ${VITE_INSTAGRAM_URL:-}
+        VITE_TIKTOK_URL: ${VITE_TIKTOK_URL:-}
+        VITE_TWITTER_URL: ${VITE_TWITTER_URL:-}
+        VITE_PAYMENT_NOTE: ${VITE_PAYMENT_NOTE:-}
+        VITE_SHOW_REVIEWS: ${VITE_SHOW_REVIEWS:-false}
+        VITE_LEGAL_NAME: ${VITE_LEGAL_NAME:-}
+        VITE_RETURNS_POLICY: ${VITE_RETURNS_POLICY:-}
+        VITE_LEGAL_UPDATED: ${VITE_LEGAL_UPDATED:-}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+  api:
+    build:
+      context: ../..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+      # Bundled database by default. For a Nobus managed database, set DATABASE_URL in .env and
+      # remove COMPOSE_PROFILES=bundled-db (see DEPLOY-NOBUS.md).
+      DATABASE_URL: ${DATABASE_URL:-postgres://skinbywura:${POSTGRES_PASSWORD}@db:5432/skinbywura?sslmode=disable}
+      ALLOWED_ORIGINS: ${SITE_URL:?set SITE_URL in .env}
+      FRONTEND_URL: ${SITE_URL}
+      COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: lax
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      STORE_EMAIL: ${STORE_EMAIL:-}
+      STORE_NAME: ${STORE_NAME:-Skin By Wura}
+      PAYMENT_NOTE: ${PAYMENT_NOTE:-}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+
+  db:
+    image: postgres:16-alpine
+    # Started only while .env has COMPOSE_PROFILES=bundled-db (the default). Remove that line
+    # to use a Nobus managed database through DATABASE_URL instead.
+    profiles: ["bundled-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: skinbywura
+      POSTGRES_USER: skinbywura
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skinbywura -d skinbywura"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No "ports:" on purpose: the database is never reachable from the internet.
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    environment:
+      BACKUP_DATABASE_URL: ${DATABASE_URL:-postgres://skinbywura:${POSTGRES_PASSWORD}@db:5432/skinbywura?sslmode=disable}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - backups:/backups
+    # Writes to a .tmp file first so a failed dump never replaces a good one.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/skinbywura-$$(date +%Y-%m-%d-%H%M).sql.gz
+          if pg_dump "$$BACKUP_DATABASE_URL" | gzip > "$$f.tmp"; then
+            mv "$$f.tmp" "$$f" && echo "backup ok: $$f"
+          else
+            rm -f "$$f.tmp"; echo "backup FAILED" >&2
+          fi
+          find /backups -name '*.sql.gz' -mtime +"$$KEEP_DAYS" -delete
+          sleep 86400
+        done
+
+volumes:
+  caddy-data:
+  caddy-config:
+  db-data:
+  backups:

@@ -61,7 +61,11 @@ API: `GET /api/admin/orders?status=`, `PATCH /api/admin/orders/{id}`, `GET /api/
 
 ## Deploy
 
-See `DEPLOY.md`.
+Two ways, pick one:
+
+- `DEPLOY.md`: API and database on Render, storefront on Vercel.
+- `DEPLOY-NOBUS.md`: everything on one Nobus Cloud server with Docker Compose (`deploy/nobus/`):
+  Caddy for HTTPS and the site, the API, PostgreSQL and nightly backups.
 
 ## Tests
 

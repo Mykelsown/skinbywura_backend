@@ -4,3 +4,7 @@
 Makefile
 .github
 catalog*.csv
+
+# Server deploy files and their secrets are not part of the API image.
+deploy/
+**/.env
