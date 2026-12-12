@@ -16,8 +16,15 @@ type Store struct {
 
 // Connection creates and validates a PostgreSQL connection pool.
 func Connection(connectionString string) (*Store, error) {
-	// Create the pool from the configured PostgreSQL connection string.
-	pool, err := pgxpool.New(context.Background(), connectionString)
+	cfg, err := pgxpool.ParseConfig(connectionString)
+	if err != nil {
+		return nil, err
+	}
+	// Close idle connections before Neon's pooler or compute drops them, so the
+	// pool never hands out a connection the server has already closed.
+	cfg.MaxConnIdleTime = 4 * time.Minute
+
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
 	if err != nil {
 		return nil, err
 	}
