@@ -1,11 +1,5 @@
-# Render Blueprint: creates the API service and its Postgres database in one step.
+# Render Blueprint: creates the API service. The database is hosted on Neon.
 # In Render: New > Blueprint > pick this repo. Then fill the values marked sync: false.
-databases:
-  - name: skinbywura-db
-    plan: basic-256mb
-    databaseName: skinbywura
-    user: skinbywura
-
 services:
   - type: web
     name: skinbywura-api
@@ -16,10 +10,12 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      # Neon pooled connection string, set by hand in the Render dashboard.
       - key: DATABASE_URL
-        fromDatabase:
-          name: skinbywura-db
-          property: connectionString
+        sync: false
+      # Migrations are run by hand against Neon's direct URL, not at startup.
+      - key: AUTO_MIGRATE
+        value: "false"
       - key: SESSION_SECRET
         generateValue: true
       # Your Vercel storefront origin, e.g. https://skinbywura.vercel.app (no trailing slash).
